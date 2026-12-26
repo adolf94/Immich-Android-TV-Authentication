@@ -1,0 +1,17 @@
+services:
+  immich-tv-auth:
+    build: .
+    container_name: immich-tv-auth
+    restart: unless-stopped
+    # No host port published: reached only via Caddy (proxy network) at
+    # https://apps.adolfrey.com/immich-tv-auth/ (213.2 homelab).
+    env_file: .env
+    environment:
+      PORT: "5000"
+      COMPANION_PUBLIC_URL: https://apps.adolfrey.com/immich-tv-auth
+      DEFAULT_IMMICH_HOST: https://photos.adolfrey.com
+    networks: [proxy]
+
+networks:
+  proxy:
+    external: true
