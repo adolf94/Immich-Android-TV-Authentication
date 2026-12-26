@@ -33,8 +33,8 @@ let processOutput = '';
 function resetCaptured() {
     captured = {authorize: null, callback: null, callbackCalls: 0, mint: null, order: [], deleted: []};
     stubKeys = [
-        {id: 'old-key-1', name: 'ImmichAndroidTV'},
-        {id: 'old-key-2', name: 'ImmichAndroidTV-111111'},
+        {id: 'old-key-1', name: 'ImmichAndroidTV-MiBox-4-aaaa1111bbbb2222'},
+        {id: 'old-key-2', name: 'ImmichAndroidTV-MiBox-4-cccc3333dddd4444'},
         {id: 'other-app-key', name: 'SomeOtherApp'},
     ];
     mintCounter = 0;
@@ -60,17 +60,17 @@ async function waitForAuthServer(timeoutMs = 15000) {
     throw new Error('auth server did not start');
 }
 
-async function registerDevice(deviceModel) {
+async function registerDevice(deviceModel, deviceId) {
     const reg = await (await fetch(`${AUTH_HOST}/register-device`, {
         method: 'POST',
         headers: {'x-api-key': AUTH_API_KEY, 'Content-Type': 'application/json'},
-        body: JSON.stringify(deviceModel ? {deviceModel} : {}),
+        body: JSON.stringify({...(deviceModel ? {deviceModel} : {}), ...(deviceId ? {deviceId} : {})}),
     })).json();
     return reg.code;
 }
 
-async function completeOAuthFlow(deviceModel) {
-    const code = await registerDevice(deviceModel);
+async function completeOAuthFlow(deviceModel, deviceId) {
+    const code = await registerDevice(deviceModel, deviceId);
     const start = await startOAuth(code);
     assert.equal(start.status, 302);
     const idp = await fetch(start.headers.get('location'), {redirect: 'manual'});
@@ -194,7 +194,7 @@ after(() => {
 
 test('authorize->IdP->callback happy path; mint+cleanup+logout; session token in no page and no log', async () => {
     resetCaptured();
-    const code = await registerDevice('MiBox 4');
+    const code = await registerDevice('MiBox 4', 'aaaa1111bbbb2222');
 
     const start = await startOAuth(code);
     assert.equal(start.status, 302);
@@ -228,9 +228,9 @@ test('authorize->IdP->callback happy path; mint+cleanup+logout; session token in
     // deleted (other apps' keys untouched), session logged out — all before the
     // phone page above was rendered.
     assert.equal(captured.mint.authorization, `Bearer ${SENTINEL_TOKEN}`);
-    assert.equal(captured.mint.body.name, `ImmichAndroidTV-MiBox-4-${code}`);
+    assert.equal(captured.mint.body.name, 'ImmichAndroidTV-MiBox-4-aaaa1111bbbb2222');
     assert.deepEqual(captured.mint.body.permissions, CANONICAL);
-    assert.deepEqual(captured.deleted, ['old-key-1', 'old-key-2']);
+    assert.deepEqual(captured.deleted, ['old-key-1']); // same TV only; the other TV's key (old-key-2) survives
     assert.equal(captured.logoutAuthorization, `Bearer ${SENTINEL_TOKEN}`);
     const idx = (n) => captured.order.indexOf(n);
     assert.ok(idx('callback') < idx('mint') && idx('mint') < idx('listKeys') && idx('listKeys') < idx('logout'),
@@ -255,24 +255,23 @@ test('authorize->IdP->callback happy path; mint+cleanup+logout; session token in
 test('re-signing-in twice leaves exactly one live companion key (Task 9)', async () => {
     resetCaptured();
 
-    const first = await completeOAuthFlow('MiBox 4');
+    const first = await completeOAuthFlow('MiBox 4', 'aaaa1111bbbb2222');
     assert.match(first.page, /OAuth sign-in complete/);
     const firstConfig = await pollConfig(first.code);
     assert.equal(firstConfig.configuration.keyId, 'mint-1');
     assert.deepEqual(
         stubKeys.filter((k) => k.name.startsWith('ImmichAndroidTV')).map((k) => k.id),
-        ['mint-1'],
+        ['old-key-2', 'mint-1'],
     );
 
-    const second = await completeOAuthFlow('MiBox 4');
+    const second = await completeOAuthFlow('MiBox 4', 'aaaa1111bbbb2222');
     assert.match(second.page, /OAuth sign-in complete/);
     const secondConfig = await pollConfig(second.code);
     assert.equal(secondConfig.configuration.keyId, 'mint-2');
 
     const companionKeys = stubKeys.filter((k) => k.name.startsWith('ImmichAndroidTV'));
-    assert.equal(companionKeys.length, 1);
-    assert.equal(companionKeys[0].id, 'mint-2');
-    assert.equal(companionKeys[0].name, `ImmichAndroidTV-MiBox-4-${second.code}`);
+    assert.deepEqual(companionKeys.map((k) => k.id), ['old-key-2', 'mint-2']);
+    assert.equal(companionKeys[1].name, 'ImmichAndroidTV-MiBox-4-aaaa1111bbbb2222');
     // Other apps' keys are never deleted.
     assert.ok(stubKeys.some((k) => k.id === 'other-app-key'));
 });

@@ -72,6 +72,12 @@ const oauthPending = new ExpiryMap(180000, []);
 // shape is load-bearing for GET /config.
 const deviceModels = new ExpiryMap(180000, []);
 
+// Stable per-physical-TV identifier (Android ID) reported at register-device
+// time. Unlike the deviceCode (fresh per sign-in attempt) and the model
+// (identical across TVs of the same type), it distinguishes two TVs in the
+// same household, so cleanup can be scoped to the same physical TV.
+const deviceIds = new ExpiryMap(180000, []);
+
 function sanitizeDeviceModel(model) {
     const cleaned = String(model || '')
         .replace(/[^A-Za-z0-9-]+/g, '-')
@@ -81,11 +87,19 @@ function sanitizeDeviceModel(model) {
     return cleaned || 'TV';
 }
 
-// ImmichAndroidTV-<model>-<deviceCode>: unique per device/sign-in and identifiable
-// in the Immich web UI. Old keys from any companion flow share the ImmichAndroidTV
-// prefix, which is what delete-previous-key cleanup matches on.
+// ImmichAndroidTV-<model>-<deviceId|deviceCode>: identifiable in the Immich web
+// UI and unique per physical TV when the TV reports a stable deviceId. TVs that
+// predate deviceId fall back to the per-sign-in deviceCode.
+function deviceIdSuffix(deviceCode) {
+    const raw = deviceIds.get(deviceCode);
+    if (!raw) return null;
+    const cleaned = sanitizeDeviceModel(raw);
+    return cleaned === 'TV' ? null : cleaned;
+}
+
 function tvApiKeyName(deviceCode) {
-    return `ImmichAndroidTV-${sanitizeDeviceModel(deviceModels.get(deviceCode))}-${deviceCode}`;
+    const suffix = deviceIdSuffix(deviceCode) || deviceCode;
+    return `ImmichAndroidTV-${sanitizeDeviceModel(deviceModels.get(deviceCode))}-${suffix}`;
 }
 
 // Canonical scoped permissions for keys minted for the TV app — frozen in Task 1 of
@@ -229,11 +243,13 @@ async function mintTvApiKey(host, accessToken, deviceCode) {
     return {secret: body.secret, id: body.id ?? body.apiKey?.id};
 }
 
-// Best-effort: delete keys previously minted by this companion for this account
-// (name prefix ImmichAndroidTV, incl. the password flow's fixed-name keys), so
-// re-sign-in leaves no orphaned keys. Never touches other apps' keys, and runs
-// only after a successful mint. Failures are swallowed: the new key already works.
-async function deletePreviousTvApiKeys(host, accessToken, newKeyId) {
+// Best-effort: delete keys previously minted by this companion for the SAME
+// physical TV, so re-sign-in leaves no orphans for that TV. Matching is scoped
+// to the TV's stable deviceId suffix (or, for TVs that don't report one, the
+// per-sign-in deviceCode suffix) — never the shared ImmichAndroidTV prefix:
+// two TVs of the same model must keep independent keys. Runs only after a
+// successful mint; failures are swallowed: the new key already works.
+async function deletePreviousTvApiKeys(host, accessToken, newKeyId, deviceCode) {
     const response = await fetch(`${host}/api/api-keys`, {
         headers: {'Accept': 'application/json', 'Authorization': `Bearer ${accessToken}`}
     });
@@ -242,7 +258,11 @@ async function deletePreviousTvApiKeys(host, accessToken, newKeyId) {
     }
     const keys = await response.json().catch(() => []);
     for (const key of keys || []) {
-        if (key.name?.startsWith('ImmichAndroidTV') && key.id !== newKeyId) {
+        const suffix = deviceIdSuffix(deviceCode);
+        const sameTv = suffix
+            ? key.name?.startsWith('ImmichAndroidTV') && key.name?.endsWith(`-${suffix}`)
+            : key.name?.endsWith(`-${deviceCode}`);
+        if (sameTv && key.id !== newKeyId) {
             await fetch(`${host}/api/api-keys/${key.id}`, {
                 method: 'DELETE',
                 headers: {'Authorization': `Bearer ${accessToken}`}
@@ -372,7 +392,7 @@ app.get("/oauth/callback", async (req, res) => {
         minted = null;
     }
     if (minted) {
-        await deletePreviousTvApiKeys(pending.host, accessToken, minted.id).catch(() => {});
+        await deletePreviousTvApiKeys(pending.host, accessToken, minted.id, deviceCode).catch(() => {});
         deviceCodes.set(deviceCode, {host: pending.host, apiKey: minted.secret, keyId: minted.id});
     }
     await logoutSession(pending.host, accessToken);
@@ -389,6 +409,9 @@ app.post("/register-device", (req, res) => {
         const code = getDeviceCode();
         if (req.body?.deviceModel) {
             deviceModels.set(code, req.body.deviceModel);
+        }
+        if (req.body?.deviceId) {
+            deviceIds.set(code, String(req.body.deviceId));
         }
         res.send({code})
     })
