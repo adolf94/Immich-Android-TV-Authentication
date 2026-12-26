@@ -1,30 +1,76 @@
 nav {
-    background-color: black;
-    color: white;
     display: flex;
     justify-content: center;
-    padding-top: 30px;
-}
-
-nav ul {
-    display: flex;
-    justify-content: space-around;
     align-items: center;
+    gap: 10px;
+    padding: 28px 12px 4px;
 }
 
-nav li {
+nav ul.methods {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+    padding: 4px;
     list-style: none;
+    background: rgb(33, 33, 33);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 999px;
 }
 
 nav li a {
-    color: white;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: rgb(184, 184, 184);
     text-decoration: none;
-    font-weight: bold;
-    padding: 5px 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 9px 16px;
+    border-radius: 999px;
+    transition: background-color .15s ease, color .15s ease;
 }
 
 nav li a:hover {
-    color: yellow;
+    color: white;
+    background: rgba(255, 255, 255, 0.08);
+    text-decoration: none;
+}
+
+nav li a.is-active {
+    background: rgb(172, 203, 250);
+    color: rgb(17, 17, 17);
+}
+
+nav li a.is-active:hover {
+    background: rgb(172, 203, 250);
+    color: rgb(17, 17, 17);
+}
+
+nav li a:focus-visible,
+nav a.nav-download:focus-visible {
+    outline: 2px solid rgb(172, 203, 250);
+    outline-offset: 2px;
+}
+
+nav a.nav-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    color: rgb(229, 231, 235);
+    background: rgb(33, 33, 33);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+nav a.nav-download:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.12);
     text-decoration: none;
 }
 

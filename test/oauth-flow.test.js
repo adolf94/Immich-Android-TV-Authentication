@@ -343,8 +343,10 @@ test('OAuth disabled on the server surfaces an actionable message', async () => 
 
 test('GET /oauth renders the entry page with nav to the other methods', async () => {
     const page = await (await fetch(`${AUTH_HOST}/oauth?code=123456`)).text();
-    assert.match(page, /Login with API key/);
-    assert.match(page, /Login with username/);
+    assert.match(page, />API key<\/span>/);
+    assert.match(page, /aria-label="Login with API key"/);
+    assert.match(page, />Username<\/span>/);
+    assert.match(page, /aria-label="Login with username"/);
     assert.match(page, /action="\/oauth\/start"/);
     assert.match(page, /value="123456"/);
 });
