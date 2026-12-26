@@ -9,7 +9,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 
 const CANONICAL = ["album.read", "asset.download", "asset.read", "asset.update", "asset.view",
-    "folder.read", "map.read", "memory.read", "partner.read", "person.read", "person.statistics"];
+    "folder.read", "map.read", "memory.read", "partner.read", "person.read", "person.statistics", "user.read"];
 
 const AUTH_PORT = 5002;
 const AUTH_HOST = `http://127.0.0.1:${AUTH_PORT}`;

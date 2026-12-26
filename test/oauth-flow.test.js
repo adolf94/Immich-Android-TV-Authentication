@@ -17,7 +17,7 @@ const AUTH_API_KEY = 'test-auth-key';
 const SENTINEL_TOKEN = 'sentinel-session-token-DO-NOT-LEAK';
 const SENTINEL_SECRET = 'sentinel-minted-secret-DO-NOT-LEAK';
 const CANONICAL = ["album.read", "asset.download", "asset.read", "asset.update", "asset.view",
-    "folder.read", "map.read", "memory.read", "partner.read", "person.read", "person.statistics"];
+    "folder.read", "map.read", "memory.read", "partner.read", "person.read", "person.statistics", "user.read"];
 const REDIRECT_URI = `${AUTH_HOST}/oauth/callback`;
 
 let stub;

@@ -83,10 +83,11 @@ function tvApiKeyName(deviceCode) {
 
 // Canonical scoped permissions for keys minted for the TV app — frozen in Task 1 of
 // Immich-Android-TV docs/architecture/oauth-scoped-pat/permission-audit.md (do not edit
-// here without updating that audit). asset.update is required for the favorite toggle.
+// here without updating that audit). asset.update is required for the favorite toggle;
+// user.read lets GET /users/me supply the account name shown in the TV's account picker.
 const TV_API_KEY_PERMISSIONS = Object.freeze([
     "album.read", "asset.download", "asset.read", "asset.update", "asset.view",
-    "folder.read", "map.read", "memory.read", "partner.read", "person.read", "person.statistics"
+    "folder.read", "map.read", "memory.read", "partner.read", "person.read", "person.statistics", "user.read"
 ]);
 
 // OAuth is the default sign-in method: the TV's QR code points at the root
