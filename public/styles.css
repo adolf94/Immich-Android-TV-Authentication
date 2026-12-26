@@ -26,6 +26,7 @@ nav li a {
     text-decoration: none;
     font-weight: 600;
     font-size: 0.95rem;
+    white-space: nowrap;
     line-height: 1;
     padding: 9px 16px;
     border-radius: 999px;
@@ -98,4 +99,15 @@ body {
     background-color: rgb(75 85 99 / var(--tw-bg-opacity));
     --tw-text-opacity: 1;
     /*color: rgb(var(--immich-dark-fg) / var(--tw-text-opacity));*/
+}
+@media (max-width: 560px) {
+    nav li a {
+        gap: 5px;
+        font-size: 0.85rem;
+        padding: 8px 10px;
+    }
+    nav a.nav-download {
+        width: 34px;
+        height: 34px;
+    }
 }
