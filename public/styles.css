@@ -3,7 +3,8 @@ nav {
     justify-content: center;
     align-items: center;
     gap: 10px;
-    padding: 28px 12px 4px;
+    padding: 6px 12px 18px;
+        margin-top: 2px;
 }
 
 nav ul.methods {
@@ -13,7 +14,7 @@ nav ul.methods {
     margin: 0;
     padding: 4px;
     list-style: none;
-    background: rgb(33, 33, 33);
+    background: rgba(0, 0, 0, 0.4);
     border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 999px;
 }
@@ -63,7 +64,7 @@ nav a.nav-download {
     height: 38px;
     border-radius: 999px;
     color: rgb(229, 231, 235);
-    background: rgb(33, 33, 33);
+    background: rgba(0, 0, 0, 0.4);
     border: 1px solid rgba(255, 255, 255, 0.09);
     text-decoration: none;
     transition: background-color .15s ease, color .15s ease;
