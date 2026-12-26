@@ -8,6 +8,13 @@ const app = require('@root/async-router').Router();
 const publicDir = path.join(__dirname, './public')
 
 app.use(express.static(publicDir))
+
+// Signed TV APKs live here too (also published on the downloads site) so the
+// companion URL alone is enough to sideload: /apk/immich-tv.apk (latest) and
+// /apk/ImmichTV-<version>.apk. APK_DIR overrides the folder; the directory is
+// gitignored and populated at deploy time, never committed.
+const apkDir = process.env.APK_DIR || path.join(__dirname, './apk')
+app.use('/apk', express.static(apkDir))
 app.use(express.urlencoded({extended: 'false'}))
 app.use(express.json())
 
