@@ -237,6 +237,14 @@ async function mintTvApiKey(host, accessToken, deviceCode) {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || !body.secret) {
+        // Diagnostics only: status, key name, and the server's error fields.
+        // Never log the access token or any secret.
+        console.error('mintTvApiKey failed', {
+            status: response.status,
+            name: tvApiKeyName(deviceCode),
+            message: body.message ?? body.error ?? null,
+            statusCode: body.statusCode ?? null,
+        });
         return null;
     }
     // v3.0.0 nests the id under apiKey; newer servers also return it flat.
